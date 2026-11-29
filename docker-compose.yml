@@ -1,0 +1,52 @@
+services:
+  mysqldb:
+    image: mysql:8.0
+    container_name: mysqldb
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: test_db
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  springapp:
+    build: ./backend
+    image: sayarinessrine_4ssa7_gestionprojets:1.0.0
+    container_name: springapp
+    depends_on:
+      mysqldb:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/test_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootpass
+    ports:
+      - "8081:8080"
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+  angular:
+    build: ./frontend
+    image: sayarinessrine_4ssa7_gestionprojets_front:1.0.0
+    container_name: angular
+    depends_on:
+      - springapp
+    ports:
+      - "4200:80"
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+networks:
+  devops-net:
+
+volumes:
+  mysql-data:
